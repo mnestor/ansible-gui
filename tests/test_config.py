@@ -131,3 +131,19 @@ def test_bad_values_refuse_to_start(monkeypatch, name, value, says):
     env(monkeypatch, **{name: value})
     with pytest.raises(SystemExit, match=says):
         Settings.from_env()
+
+
+@pytest.mark.parametrize("port", ["smtp", "0", "65536", "25.0"])
+def test_a_bad_smtp_port_refuses_to_start(monkeypatch, port):
+    env(monkeypatch, ANSIBLE_GUI_SMTP_HOST="mail.example.test", ANSIBLE_GUI_SMTP_FROM="ansible@example.test",
+        ANSIBLE_GUI_NOTIFY_TO="me@example.test", ANSIBLE_GUI_SMTP_PORT=port)
+    with pytest.raises(SystemExit, match="ANSIBLE_GUI_SMTP_PORT must be a port number"):
+        Settings.from_env()
+
+
+def test_the_smtp_port_defaults_by_tls_and_can_be_set(monkeypatch):
+    env(monkeypatch, ANSIBLE_GUI_SMTP_HOST="mail.example.test", ANSIBLE_GUI_SMTP_FROM="ansible@example.test",
+        ANSIBLE_GUI_NOTIFY_TO="me@example.test")
+    assert Settings.from_env().smtp.port == 587
+    env(monkeypatch, ANSIBLE_GUI_SMTP_PORT="2525")
+    assert Settings.from_env().smtp.port == 2525
