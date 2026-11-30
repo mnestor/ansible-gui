@@ -163,46 +163,11 @@ ul, ol { padding: 0; list-style: none; }
 .banner-changed strong { color: var(--changed); }
 .banner-neutral { background: color-mix(in oklab, var(--ink-muted) 12%, var(--canvas)); color: var(--ink); }
 
-/* Layout */
-.content { padding: var(--s6) var(--s4) var(--s10); min-width: 0; }
-@media (min-width: 640px) { .content { padding: var(--s10) var(--s10) var(--s10); } }
-@media (max-width: 899px) { .content { padding-top: var(--s4); } }
 .backlink { display: none; color: var(--ink-muted); text-decoration: none; font-weight: 600; margin-bottom: var(--s4); }
-@media (max-width: 899px) { body.has-selection .backlink { display: inline-block; } }
 
 /* Segmented controls: a recessed track, the chosen option raised */
 .segmented { display: flex; background: var(--plane); border-radius: var(--radius-control); padding: 3px; gap: 2px; }
-.segmented button {
-  flex: 1; font: 600 var(--fs-sm)/1 var(--font-text); color: var(--ink-muted);
-  background: transparent; border: 0; border-radius: calc(var(--radius-control) - 2px);
-  padding: var(--s2); min-height: 30px; cursor: pointer; transition: background var(--ease), color var(--ease);
-}
-.segmented button:hover { color: var(--ink); }
-.segmented button[aria-pressed="true"] { background: var(--well); color: var(--ink); box-shadow: var(--shadow-card); }
-.segmented .count { font-weight: 400; font-variant-numeric: tabular-nums; }
-@media (pointer: coarse) { .segmented button { min-height: 44px; } }
 
-.navlist { display: flex; flex-direction: column; gap: 2px; margin-inline: calc(-1 * var(--s2)); }
-.navlist a {
-  position: relative; display: flex; align-items: baseline; gap: var(--s2);
-  padding: var(--s1) var(--s3);
-  min-height: 32px; align-items: center;
-  text-decoration: none; border-radius: var(--radius-control);
-  transition: background var(--ease);
-}
-@media (pointer: coarse) { .navlist a { min-height: 44px; } }
-.navlist a:hover { background: color-mix(in oklab, var(--accent) 6%, transparent); }
-.navlist a[aria-current="page"] { background: color-mix(in oklab, var(--accent) 10%, var(--well)); }
-.navlist a[aria-current="page"]::before {
-  content: ""; position: absolute; left: 0; top: 7px; bottom: 7px; width: 3px;
-  border-radius: 0 3px 3px 0; background: linear-gradient(180deg, var(--accent-2), var(--accent));
-}
-.navlist a[aria-current="page"] .navlist-name { color: var(--accent-ink); }
-.navlist-name { font-weight: 600; flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.navlist-meta { color: var(--ink-muted); font-size: var(--fs-xs); flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.navlist .badge { margin-left: auto; }
-.navtree a { padding-left: calc(var(--s3) + var(--level, 0) * var(--s4)); }
-.navtree .navlist-meta { flex: 0 0 auto; margin-left: auto; }
 .navempty { color: var(--ink-muted); display: flex; flex-direction: column; align-items: flex-start; gap: var(--s1); }
 
 /* Subject header: the one identity on the screen */
@@ -383,24 +348,6 @@ a.source-win:hover, .stack-item a:hover { text-decoration: underline; }
 .badge-unreachable { color: var(--unreachable); background: color-mix(in oklab, var(--unreachable) 12%, var(--well)); }
 .badge-pending { color: var(--ink-muted); background: color-mix(in oklab, var(--ink-muted) 12%, var(--well)); }
 .badge-lg { font-size: var(--fs-md); padding: 6px var(--s4); }
-
-/* Status dot: a solid core with a soft halo in its own colour */
-.dot {
-  --tone: var(--ink-muted);
-  width: 8px; height: 8px; border-radius: 50%; flex: 0 0 auto; align-self: center;
-  background: var(--tone); box-shadow: 0 0 0 3px color-mix(in oklab, var(--tone) 22%, transparent);
-}
-.dot-ok { --tone: var(--ok); }
-.dot-changed { --tone: var(--changed); }
-.dot-failed { --tone: var(--danger); }
-.dot-unreachable { --tone: var(--unreachable); }
-@media (prefers-reduced-motion: no-preference) {
-  .dot-failed, .dot-unreachable { animation: dot-pulse 4s ease-out infinite; }
-}
-@keyframes dot-pulse {
-  0%, 60%, 100% { box-shadow: 0 0 0 3px color-mix(in oklab, var(--tone) 22%, transparent); }
-  30% { box-shadow: 0 0 0 6px color-mix(in oklab, var(--tone) 0%, transparent); }
-}
 
 /* Launcher form: labels above, one column, max 4 fields before "More options" */
 .launcher { display: flex; flex-direction: column; gap: var(--s6); max-width: 720px; }
@@ -753,8 +700,7 @@ table.repos th[scope=row] { white-space: normal; }
   box-shadow: 0 4px 12px -2px color-mix(in oklab, var(--nav-violet-deep) 50%, transparent);
 }
 .rail-brand { position: relative; }
-.app-main { min-width: 0; }
-.rail-mono, .rail-tip { display: none; }
+.rail-tip { display: none; }
 
 .navrail { display: flex; flex-direction: column; gap: 2px; padding-inline: var(--s2); }
 .rail-item {
@@ -862,20 +808,17 @@ table.repos th[scope=row] { white-space: normal; }
 .status-strip .reload-form { margin-left: auto; }
 @media (min-width: 640px) { .status-strip { padding-inline: var(--s6); } }
 @media (max-width: 639px) { .status-strip .reload-form, .status-strip .reload-form .btn { width: 100%; } }
-/* The inventory panes fill the window below the status strip, so the host list's surface runs to the bottom. */
-.app-main { display: flex; flex-direction: column; min-height: 100dvh; }
-.app-main > .layout { flex: 1; }
+/* The page fills the window, so short pages still reach the bottom. */
+.app-main { display: flex; flex-direction: column; min-height: 100dvh; min-width: 0; }
 @media (max-width: 639px) { .app-main { min-height: calc(100dvh - 68px); } }
 
 /* Collapse toggle: the chevron points the way the rail will move */
 .rail-toggle .icon { transition: transform var(--ease); }
 [data-rail="icon"] .rail-toggle .icon { transform: rotate(180deg); }
-@media (min-width: 640px) and (max-width: 899px) { .rail-toggle { display: none; } }
-@media (max-width: 639px) { .rail-toggle { display: none; } }
+@media (max-width: 899px) { .rail-toggle { display: none; } }
 /* Several inventories: a host or group shown once per inventory it is in. */
 .section-sub { font-size: var(--fs-sm); margin-top: var(--s6); }
 .inv-section + .inv-section { margin-top: var(--s10); }
-.navlist-heading { padding: var(--s3) var(--s3) var(--s1); font-size: var(--fs-2xs); font-weight: 600; color: var(--ink-muted); text-transform: uppercase; letter-spacing: .06em; }
 .strip-line { display: block; }
 
 /* Tag field: chips and a borderless entry inside one box that looks like an input. */

@@ -44,7 +44,7 @@ Tints are `color-mix(in oklab, …)` of a token, at these strengths only:
 - 4–8% accent: hover on rows, list items, nav items and quiet buttons.
 - 10% accent: a selected list item. 12% accent over `--well`: the accent badge and a pressed chip toggle. 14% accent: chip hover and a picker's chosen option.
 - 12% status over `--well`: pills. 12% status (or `--ink-muted`) over `--canvas`: page banners.
-- 22%: the input focus ring and a status dot's halo.
+- 22%: the input focus ring.
 - 30% accent: the primary button's hover glow and the source stack's line. 35% / 45% accent into `--rule-strong`: input and secondary button hover borders.
 - 55% danger: into `--rule` for the danger zone's frame, into `--rule-strong` for `btn-danger`'s border. 10% / 14% danger: danger-quiet hover and armed.
 - 8% changed over `--well`: an attribution mismatch row. 25% changed: the changed banner's border.
@@ -84,7 +84,7 @@ Pills: text in the status colour on a tint of 12% status over `--well` (`color-m
 Accent badges are only for the winning source. "Running", "default" and the active-run count use neutral. A dry run that would change hosts uses the changed tone ("Dry run: would change"), never ok.
 
 ## Motion
-- 160ms ease-out (`--ease`) for hover, focus and disclosure. A tooltip shows after 350ms on hover, at once on keyboard focus. Status dots for failed and unreachable pulse their halo every 4s. A two-click confirm stays armed for 4s. Under `prefers-reduced-motion: reduce`, nothing animates.
+- 160ms ease-out (`--ease`) for hover, focus and disclosure. A tooltip shows after 350ms on hover, at once on keyboard focus. A two-click confirm stays armed for 4s. Under `prefers-reduced-motion: reduce`, nothing animates.
 
 ## App shell
 - Nav rail: `--nav-bg` column (dark in both themes), sticky, full window height. Brand (a 28px violet gradient tile with an "a" monogram, then the name), the sections (Overview, Hosts, Groups, Runs, Repositories, Credentials; 20px inline SVG icon, stroke `currentColor`, plus label), then the signed-in name, Sign out and Collapse at the bottom. Collapse switches every page to the icon rail and is remembered per browser. Hosts and Groups each open their own page; there is no Hosts/Groups switch inside a page. Items 38px (44px on touch), 8px radius, `--nav-ink` text, hover tint, current as Selected. The Runs count is a neutral badge, read as hidden text ("2 running").
@@ -99,7 +99,6 @@ Accent badges are only for the winning source. "Running", "default" and the acti
 - Touch: icon actions show their name beside the icon under `pointer: coarse` (no hover to reveal a tooltip). On a phone, a table row with actions puts them on their own line under the row's name.
 - Segmented radio (`segmented-inline`): 2–5 mutually exclusive options (Dry run / Apply, verbosity), selected option on `--well`. As links with `aria-current` it is the kind switch (what a form creates), in the same look.
 - Badge: status text on status tint, 12px, 600. `badge-lg` (15px) only for the run status on a run page.
-- Status dot: 8px core with a 3px halo at 22% of its colour; failed and unreachable pulse.
 - Page banner: `banner-ok` (ok tint, ink text, 600) for a completed save, `banner-warn` (changed text on changed tint, 4.7:1 light / 9.6:1 dark) for a standing risk, `banner-neutral` (ink on a 12% `--ink-muted` tint) for work still going, like a pull started from the page; the ok or warn banner takes its place when it ends. 8px radius inside a page. The lost-contact banner is a `banner-warn` with `role="status"`, shown when a live poll fails and hidden on the next success.
 - Source chip: mono file path; the winning layer in `--accent-ink`, overridden layers in `--ink-muted` struck through.
 - Run log: a terminal card in `--fs-mono` (13px). `--nav-bg` background and `--nav-text` in both themes, `--radius-card`. While a run is going the box stays on its last line and the page on the box's foot, so new lines land in view; scrolling up stops either one until the reader scrolls back down, and neither animates. Lines take the status they report, in the dark theme's status colours whichever theme is on (the card is dark in both): the `--log-*` tokens: ok and a diff's added lines `--log-ok` `#2ee48a` (11.2:1 on the light theme's `--nav-bg`, 11.9:1 on the dark one's), changed and warnings `--log-changed` `#fbbf24` (11.2 / 11.9), failed lines `--log-failed` `#ff8a8a` (8.2 / 8.8), unreachable `--log-unreachable` `#f075b5` (7.1 / 7.5), skipped lines, a diff's removed lines and ansible-gui's own lines `--log-muted` `#9aa1b3` (7.2 / 7.7); PLAY, TASK and recap headings are `--nav-ink-strong` at 700. Red is only ever something that failed: a diff's removed lines are the old content, muted like every replaced value here, and its added lines are what stands out. The words stay ("ok:", "changed:", "fatal:"): colour is never the only sign. Destructive is danger text on danger tint, never next to primary.

@@ -35,14 +35,14 @@ NO_INVENTORY = ("No inventory is set up. Add an inventory repository on the Repo
 
 class InventoryService:
     def __init__(self, opts):
-        """opts: CliOptions, or a callable returning CliOptions (or None when nothing is set up)."""
+        """opts: a callable returning CliOptions, or None when nothing is set up."""
         self._opts = opts
         self.state = LoadState()
         self._lock = threading.Lock()
 
     def reload(self) -> LoadState:
         with self._lock:
-            opts = self._opts() if callable(self._opts) else self._opts
+            opts = self._opts()
             if opts is None:
                 self.state = LoadState(None, InventoryError(NO_INVENTORY, []), datetime.now(timezone.utc))
                 return self.state

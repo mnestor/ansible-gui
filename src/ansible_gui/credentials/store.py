@@ -6,7 +6,6 @@ import json
 import logging
 import re
 import sqlite3
-import threading
 from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
@@ -102,10 +101,6 @@ class Credential:
     updated_by: str
     readable: bool = True  # False when the master key changed since it was stored
     _secret: bytes = field(default=b"", repr=False)
-
-    @property
-    def kind_label(self) -> str:
-        return KINDS[self.kind]
 
 
 class CredentialStore:

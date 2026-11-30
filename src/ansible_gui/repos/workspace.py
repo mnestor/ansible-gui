@@ -38,11 +38,6 @@ class Playbook:
         return f"{self.repo.id}:{self.path}"
 
 
-def split_key(key: str) -> tuple[int, str]:
-    rid, _, path = (key or "").partition(":")
-    return (int(rid), path) if rid.isdigit() and path else (-1, "")
-
-
 class Workspace:
     def __init__(self, settings, repos: RepoStore, creds, fetcher: Worker | None = None,
                  runner: Worker | None = None):
@@ -81,9 +76,6 @@ class Workspace:
         paths = ",".join(s.inventory) if role == "inventory" else s.playbook_dir
         return Repo(id=0, name=s.project_dir.name or "local", role=role, url="", branch="", ssh_key_id=None,
                     paths=paths, edit_url=s.edit_url or "", path=s.project_dir, local=True)
-
-    def git_repos(self) -> list[Repo]:
-        return self.repos.all()
 
     def inventory_repos(self) -> list[Repo]:
         return self._view([r for r in self.repos.all() if r.role == "inventory"]) or [

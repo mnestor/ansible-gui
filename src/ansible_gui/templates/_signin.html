@@ -53,7 +53,7 @@
   {%- for c in env_secrets if c.id|string in (form.env_secret or []) %}${{ c.meta.env }}{{ ", " if not loop.last }}{% endfor -%}
 {%- endmacro %}
 
-{% macro other_credentials(form, cred_choices, kinds, settings) %}
+{% macro other_credentials(form, cred_choices, settings) %}
   {% set items = cred_choices.vault_password %}
   <div class="field">
     <label class="label" for="vault_password">Vault password</label>
