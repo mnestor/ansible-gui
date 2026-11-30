@@ -135,8 +135,7 @@ def register(app: FastAPI, c: Ctx, lf: Launcher) -> None:
         if problem:
             return launcher(request, form, problem, 400)
         template, changes = lf.template_changes(form)
-        form.update(lf.effective(form, lf.prompts_for(form["playbook"], w)[0]))  # split by the commits that run
-        prompt_vals, problem = lf.vars_for(form, lf.kept_secrets(form))
+        prompt_vals, problem = lf.vars_for(form, lf.kept_secrets(form), w)
         if problem:
             return launcher(request, form, problem, 400)
         pb = w.find(form["playbook"])
