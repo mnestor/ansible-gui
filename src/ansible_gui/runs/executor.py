@@ -336,7 +336,7 @@ class Executor:
                             "saved. Enter it again and run again.")
             files["prompt-vars.yml"] = variables.vars_file_text(plain)
             cmdline += ["-e", f"@{SCRATCH}/prompt-vars.yml"]
-            secrets += [str(plain[k]) for k, v in run.prompt_vars.items() if isinstance(v, dict) and variables.SECRET in v]
+            secrets += [str(plain[k]) for k, v in run.prompt_vars.items() if variables.is_secret(v)]
         # From here on Ansible has them, and prints what its tasks do: see redact.py.
         log_file.redact = Redactor(secrets)
         user = prepared.user
