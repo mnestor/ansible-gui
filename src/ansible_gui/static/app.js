@@ -49,8 +49,9 @@
     const lists = root.querySelectorAll("[data-list]");
     const empty = root.querySelector("[data-empty]");
 
-    function visibleList() {
-      return [...lists].find((l) => !l.hidden);
+    // Every row still showing, across all the lists: with several inventories there is one list each.
+    function matches() {
+      return [...lists].filter((l) => !l.hidden).flatMap((l) => [...l.querySelectorAll("[data-name]:not([hidden])")]);
     }
 
     function filterSidebar() {
@@ -61,10 +62,8 @@
           li.hidden = term !== "" && !li.dataset.name.toLowerCase().includes(term);
         });
       });
-      const list = visibleList();
-      const any = list && [...list.querySelectorAll("[data-name]")].some((li) => !li.hidden);
       if (empty) {
-        empty.hidden = any || term === "";
+        empty.hidden = matches().length > 0 || term === "";
         empty.querySelector("[data-term]").textContent = find.value.trim();
       }
     }
@@ -73,7 +72,7 @@
       find.addEventListener("input", filterSidebar);
       find.addEventListener("keydown", (e) => {
         if (e.key !== "Enter") return;
-        const first = visibleList()?.querySelector("[data-name]:not([hidden]) a");
+        const first = matches()[0]?.querySelector("a");
         if (first) first.click();
       });
     }
