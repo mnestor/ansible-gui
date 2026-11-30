@@ -4,9 +4,15 @@ Code from a repository (playbooks, inventory plugins, `ansible.cfg`, collections
 that holds the secrets. Three containers start from one image:
 
 - **app** (uid 10001) holds every secret: the master key, the credential database, the OIDC and SMTP secrets.
-  It never starts git or Ansible. It reads commit directories only as YAML, with the safe loader, to list
-  playbooks and show where a variable is set, and never through a link that leads out of the repositories
-  (`src/ansible_gui/repofiles.py`).
+  It never starts git or Ansible, with one exception (below). It reads commit directories only as YAML, with
+  the safe loader, to list playbooks and show where a variable is set, and never through a link that leads out
+  of the repositories (`src/ansible_gui/repofiles.py`).
+
+  The exception: for a run from a local checkout (`ANSIBLE_GUI_PROJECT_DIR`), the app runs
+  `git rev-parse --short=12 HEAD` there to record which commit ran (`runs/executor.py`, `git_commit`). That git
+  reads the checkout's own `.git/config`. It is accepted because the local checkout is a directory the admin
+  mounts, not a repository the app pulls from a remote, and `rev-parse` runs no hooks. Git repositories set
+  up in the UI never take this path: their commit comes from the fetcher.
 - **fetcher** (uid 10002) pulls the repositories and installs their collections. It is the only container that
   can write the repos volume, and it never runs what it writes.
 - **runner** (uid 10003) runs Ansible: the inventory, host previews, the settings report and runs. It mounts the

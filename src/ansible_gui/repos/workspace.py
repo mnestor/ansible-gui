@@ -1,6 +1,6 @@
 """Where the inventory and the playbooks come from: git clones, or ANSIBLE_GUI_PROJECT_DIR.
 
-One inventory repository, any number of playbook repositories. Without git repos the
+Any number of inventory and playbook repositories. Without git repos the
 directory in ANSIBLE_GUI_PROJECT_DIR serves as both, as before. A git repo of a role
 replaces the local directory for that role.
 """

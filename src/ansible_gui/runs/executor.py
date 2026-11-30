@@ -1,4 +1,5 @@
-"""Runs playbooks one at a time through ansible-runner, in a background thread."""
+"""Runs playbooks one at a time, in a background thread: each run is prepared here and handed to the runner
+worker, which starts Ansible."""
 
 from __future__ import annotations
 
@@ -29,6 +30,7 @@ _COUNTERS = ("ok", "changed", "failed", "unreachable", "skipped")
 
 
 def git_commit(project_dir: Path) -> str | None:
+    """The commit a local checkout is at. The one git the app starts itself: see docs/runner-split.md."""
     try:
         out = subprocess.run(["git", "rev-parse", "--short=12", "HEAD"], cwd=project_dir,
                              capture_output=True, text=True, timeout=10)
