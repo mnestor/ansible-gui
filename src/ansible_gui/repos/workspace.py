@@ -121,8 +121,7 @@ class Workspace:
             return None
         playbook_dir = self.settings.playbook_dir if inv.local else "."
         return CliOptions(project_dir=inv.path, sources=inv.sources, playbook_dir=playbook_dir,
-                          vault_password_file=self.settings.vault_password_file, binary=self.settings.inventory_binary,
-                          worker=self.runner)
+                          vault_password_file=self.settings.vault_password_file, worker=self.runner)
 
     def run_opts(self, repo: Repo, inv: Repo | None) -> CliOptions:
         """Ansible starts in the repo's run directory, so its ansible.cfg applies; playbooks are passed

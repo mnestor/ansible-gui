@@ -143,8 +143,8 @@ def test_overview_reports_all_match():
     assert "all match" in client().get("/inventory").text
 
 
-def test_load_error_page_shows_command_and_retry():
-    r = client(inventory_binary="ansible-inventory-missing").get("/inventory")
+def test_load_error_page_shows_command_and_retry(inventory_binary_missing):
+    r = client().get("/inventory")
     assert "Couldn’t load the inventory" in r.text
     assert "ansible-inventory-missing is not installed" in r.text
     assert "Try again" in r.text

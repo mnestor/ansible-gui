@@ -28,7 +28,6 @@ class Settings:
     playbook_dir: str = "."
     vault_password_file: Path | None = None
     edit_url: str | None = None  # e.g. https://git.example.com/me/ansible/src/branch/main/{path}#L{line}
-    inventory_binary: str = "ansible-inventory"
     data_dir: Path = Path("data")
     ssh_config: Path | None = None  # the only ssh_config runs read (ssh -F); None means -F none
     public_url: str | None = None  # e.g. https://ansible.example.com, used for the OIDC redirect
