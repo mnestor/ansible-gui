@@ -136,6 +136,7 @@ def test_group_page_and_missing():
     r = c.get("/inventory/hosts/nope")
     assert r.status_code == 404
     assert "no host with this name" in r.text
+    assert '<a class="crumb" href="/inventory/hosts">← All hosts</a>' in r.text  # the way back is shown
 
 
 @needs_ansible
