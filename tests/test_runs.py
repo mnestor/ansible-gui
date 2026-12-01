@@ -1,6 +1,7 @@
 import re
 import shutil
 import subprocess
+import threading
 import time
 from pathlib import Path
 
@@ -76,6 +77,27 @@ def test_refuses_when_targets_changed_since_preview(c):
 def test_refuses_unknown_playbook(c):
     r = c.post("/runs", data={"playbook": "../../etc/passwd", "target": "", "mode": "check"})
     assert r.status_code == 400
+
+
+def test_a_cancel_as_the_run_starts_is_not_lost(app, c, monkeypatch):
+    """A cancel that lands between the executor reading "queued" and writing "running" still cancels the run."""
+    store, real_get = app.state.store, app.state.store.get
+    raced = []
+
+    def get(run_id):
+        run = real_get(run_id)
+        if threading.current_thread().name == "ansible-gui-runner" and not raced:
+            raced.append(threading.Thread(target=app.state.executor.cancel, args=(run_id,)))
+            raced[0].start()
+            raced[0].join(timeout=0.5)  # give the cancel every chance to finish first
+        return run
+    monkeypatch.setattr(store, "get", get)
+    r = c.post("/runs", data={"playbook": "slow.yml", "target": "box1", "mode": "check", "expected": ["box1"]},
+               follow_redirects=False)
+    run_id = int(r.headers["location"].rsplit("/", 1)[1])
+    raced[0].join()
+    app.state.executor.wait_idle()  # the run's status only settles once the executor is done with it
+    assert real_get(run_id).status == "canceled"
 
 
 def test_cancel_running(app, c):

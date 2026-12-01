@@ -968,3 +968,42 @@ def test_pull_now_on_the_pages_that_use_the_repositories(app, c, remotes):
                follow_redirects=False)
     after = c.get(r.headers["location"]).text
     assert "/inventory/hosts/box3" in after and "Pulled and reloaded at" in after
+
+
+ASKER_SPEC = """argument_specs:
+  main:
+    options:
+      level:
+        type: {kind}
+        description: How loud{choices}
+"""
+
+
+def test_running_earlier_commits_checks_variables_against_those_commits(app, c, remotes, tmp_path):
+    """A role's argument spec that changed since the earlier run doesn't decide what that run's commits take."""
+    bare, work = make_remote(tmp_path, "asks", {
+        "ask.yml": "- hosts: all\n  gather_facts: false\n  roles: [asker]\n",
+        "roles/asker/tasks/main.yml": "- ansible.builtin.debug:\n    var: level\n",
+        "roles/asker/meta/argument_specs.yml": ASKER_SPEC.format(kind="int", choices=""),
+    })
+    assert add(c, name="hosts", role="inventory", url=f"file://{remotes['inv']}",
+               paths="inventory/hosts.yml").status_code == 303
+    assert add(c, name="asks", role="playbooks", url=f"file://{bare}").status_code == 303
+    asks = next(r for r in app.state.repos.all() if r.name == "asks")
+    form = {"playbook": f"{asks.id}:ask.yml", "target": "box1", "mode": "check", "expected": ["box1"],
+            "var.level": "3"}
+    first = wait(app, int(c.post("/runs", data=form, follow_redirects=False).headers["location"].rsplit("/", 1)[1]))
+    assert first.prompt_vars == {"level": 3}
+    app.state.executor.wait_idle()
+
+    (work / "roles/asker/meta/argument_specs.yml").write_text(
+        ASKER_SPEC.format(kind="str", choices="\n        choices: [low, high]"))
+    git("commit", "-qam", "level is a word now", cwd=work)
+    git("push", "-q", "origin", "HEAD:main", cwd=work)
+    c.post(f"/repos/{asks.id}/pull")
+
+    r = c.post("/runs", data={**form, "same": str(first.id)}, follow_redirects=False)
+    assert r.status_code == 303, r.text
+    again = wait(app, int(r.headers["location"].rsplit("/", 1)[1]))
+    assert again.commit_sha == first.commit_sha and again.prompt_vars == {"level": 3}
+    app.state.executor.wait_idle()

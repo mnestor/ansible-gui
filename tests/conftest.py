@@ -1,3 +1,5 @@
+import dataclasses
+
 import pytest
 
 from ansible_gui import config, repofiles
@@ -32,3 +34,14 @@ def pulls_finish_before_the_response(request, monkeypatch):
     background_pulls gets the thread."""
     if not request.node.get_closest_marker("background_pulls"):
         monkeypatch.setattr(Workspace, "_spawn", staticmethod(lambda work: work()))
+
+
+@pytest.fixture
+def inventory_binary_missing(monkeypatch):
+    """The inventory is read with a program that isn't installed, so it fails to load."""
+    real = Workspace.inventory_opts
+
+    def opts(self, inv):
+        found = real(self, inv)
+        return found and dataclasses.replace(found, binary="ansible-inventory-missing")
+    monkeypatch.setattr(Workspace, "inventory_opts", opts)

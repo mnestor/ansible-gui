@@ -234,10 +234,11 @@ class Launcher:
             return acct.meta["username"], f"the account {acct.name}"
         return "", ""
 
-    def vars_for(self, form: dict, kept: dict) -> tuple[dict, str | None]:
-        """The prompt values to store, or what is wrong with the variables. `kept` holds the secrets an empty
-        secret field keeps. The YAML view is taken apart into the form first, so it stores like the fields."""
-        prompts, _ = self.prompts_for(form["playbook"])
+    def vars_for(self, form: dict, kept: dict, w=None) -> tuple[dict, str | None]:
+        """The prompt values to store, or what is wrong with the variables, checked against the playbook as the
+        workspace `w` has it: the commits the run will use. `kept` holds the secrets an empty secret field keeps.
+        The YAML view is taken apart into the form first, so it stores like the fields."""
+        prompts, _ = self.prompts_for(form["playbook"], w)
         form.update(self.effective(form, prompts))
         vals, errors = variables.values(self.form_answers(form, prompts), prompts, self.c.creds.fernet, kept)
         if errors:

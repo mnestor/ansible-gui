@@ -27,7 +27,7 @@ def run_worker(args: list[str]) -> None:
     """A worker container's process: serve jobs to the app until stopped.
 
     It reads only ANSIBLE_GUI_REPOS_DIR (the paths a job may name), ANSIBLE_GUI_PROJECT_DIR (a local checkout,
-    if one is used) and ANSIBLE_GUI_INVENTORY_BINARY. It holds no secret of its own: each job brings its own."""
+    if one is used). It holds no secret of its own: each job brings its own."""
     import argparse
     import logging
     import os
@@ -63,8 +63,7 @@ def run_worker(args: list[str]) -> None:
     roots = [Path(repos).resolve()]
     if os.environ.get("ANSIBLE_GUI_PROJECT_DIR"):
         roots.append(Path(os.environ["ANSIBLE_GUI_PROJECT_DIR"]).resolve())
-    tools = {"ansible", "ansible-playbook", "ansible-inventory", "ansible-config", "ansible-galaxy",
-             os.environ.get("ANSIBLE_GUI_INVENTORY_BINARY", "ansible-inventory")}
+    tools = {"ansible", "ansible-playbook", "ansible-inventory", "ansible-config", "ansible-galaxy"}
     scrub_environment()
     clean.hide()  # a job runs as this user: it may not read or change the process that outlives it
     state = Path(tempfile.gettempdir()) / "ansible-gui-worker"

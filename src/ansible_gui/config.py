@@ -28,7 +28,6 @@ class Settings:
     playbook_dir: str = "."
     vault_password_file: Path | None = None
     edit_url: str | None = None  # e.g. https://git.example.com/me/ansible/src/branch/main/{path}#L{line}
-    inventory_binary: str = "ansible-inventory"
     data_dir: Path = Path("data")
     ssh_config: Path | None = None  # the only ssh_config runs read (ssh -F); None means -F none
     public_url: str | None = None  # e.g. https://ansible.example.com, used for the OIDC redirect
@@ -188,8 +187,9 @@ class SmtpSettings:
                              "(comma-separated addresses) are needed too.")
         if tls not in ("starttls", "ssl", "none"):
             raise SystemExit("ANSIBLE_GUI_SMTP_TLS must be starttls, ssl or none.")
-        default_port = {"starttls": 587, "ssl": 465, "none": 25}[tls]
-        return cls(host=host, to=to, sender=sender, tls=tls,
-                   port=int(os.environ.get("ANSIBLE_GUI_SMTP_PORT") or default_port),
+        port = os.environ.get("ANSIBLE_GUI_SMTP_PORT") or str({"starttls": 587, "ssl": 465, "none": 25}[tls])
+        if not port.isdigit() or not 1 <= int(port) <= 65535:
+            raise SystemExit("ANSIBLE_GUI_SMTP_PORT must be a port number, 1 to 65535.")
+        return cls(host=host, to=to, sender=sender, tls=tls, port=int(port),
                    username=os.environ.get("ANSIBLE_GUI_SMTP_USERNAME") or None,
                    password=_env_or_file("ANSIBLE_GUI_SMTP_PASSWORD"))

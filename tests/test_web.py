@@ -136,6 +136,7 @@ def test_group_page_and_missing():
     r = c.get("/inventory/hosts/nope")
     assert r.status_code == 404
     assert "no host with this name" in r.text
+    assert '<a class="crumb" href="/inventory/hosts">← All hosts</a>' in r.text  # the way back is shown
 
 
 @needs_ansible
@@ -143,8 +144,8 @@ def test_overview_reports_all_match():
     assert "all match" in client().get("/inventory").text
 
 
-def test_load_error_page_shows_command_and_retry():
-    r = client(inventory_binary="ansible-inventory-missing").get("/inventory")
+def test_load_error_page_shows_command_and_retry(inventory_binary_missing):
+    r = client().get("/inventory")
     assert "Couldn’t load the inventory" in r.text
     assert "ansible-inventory-missing is not installed" in r.text
     assert "Try again" in r.text

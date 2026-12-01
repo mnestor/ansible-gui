@@ -409,9 +409,10 @@ def test_a_field_with_a_value_says_it_replaces_the_inventorys(c):
 
 
 @needs_ansible
-def test_the_preview_cant_say_nothing_changes_when_the_inventory_didnt_load(tmp_path, project):
+def test_the_preview_cant_say_nothing_changes_when_the_inventory_didnt_load(tmp_path, project,
+                                                                            inventory_binary_missing):
     app = create_app(Settings(project_dir=project, inventory=["inventory/hosts.yml"], data_dir=tmp_path / "data",
-                              secret_key="s" * 40, inventory_binary="ansible-inventory-missing"))
+                              secret_key="s" * 40))
     side = side_of(TestClient(app).get("/runs/new", params={"playbook": "build.yml", "target": "lab",
                                                             "var.build_count": "5"}).text)
     assert "Can’t check for overrides: the inventory didn’t load." in side

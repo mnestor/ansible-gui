@@ -163,8 +163,6 @@ ul, ol { padding: 0; list-style: none; }
 .banner-changed strong { color: var(--changed); }
 .banner-neutral { background: color-mix(in oklab, var(--ink-muted) 12%, var(--canvas)); color: var(--ink); }
 
-.backlink { display: none; color: var(--ink-muted); text-decoration: none; font-weight: 600; margin-bottom: var(--s4); }
-
 /* Segmented controls: a recessed track, the chosen option raised */
 .segmented { display: flex; background: var(--plane); border-radius: var(--radius-control); padding: 3px; gap: 2px; }
 
@@ -335,7 +333,7 @@ a.source-win:hover, .stack-item a:hover { text-decoration: underline; }
 .page { padding: var(--s6) var(--s4) var(--s10); max-width: 1200px; min-width: 0; }
 @media (min-width: 640px) { .page { padding: var(--s10) var(--s10) var(--s10); } }
 .crumb { display: inline-block; color: var(--ink-muted); text-decoration: none; font-weight: 600; margin-bottom: var(--s4); }
-.crumb:hover, .backlink:hover { color: var(--accent-ink); }
+.crumb:hover { color: var(--accent-ink); }
 .subject-row { flex-direction: row; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--s4); }
 .subject-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3); margin-top: var(--s2); }
 .subject-last { color: var(--ink-muted); text-decoration: none; display: inline-flex; gap: var(--s2); align-items: center; }
@@ -594,7 +592,8 @@ select.input { appearance: auto; }
 .banner-warn { color: var(--changed); background: color-mix(in oklab, var(--changed) 12%, var(--canvas)); }
 .conf { max-height: 40vh; overflow: auto; white-space: pre; font-size: var(--fs-xs); margin-bottom: var(--s3); max-width: 960px; }
 .creds { max-width: 960px; }
-.creds td.wrap { white-space: normal; overflow-wrap: anywhere; }
+/* Long names, paths and errors wrap, even in tables that keep their cells on one line. */
+.wrap, td.wrap, th.wrap { white-space: normal; overflow-wrap: anywhere; }
 .creds th .badge { margin-left: var(--s1); }
 .kind-switch { margin-bottom: var(--s6); }
 .kind-switch a { display: inline-flex; align-items: center; padding: var(--s2) var(--s4); min-height: 32px; font-weight: 600;
@@ -610,7 +609,7 @@ textarea.input { width: 100%; max-width: 720px; resize: vertical; line-height: 1
 /* Danger zone: a red-bordered frame; each row says what deleting does, with its button on the right. */
 .danger-zone { max-width: 720px; display: flex; flex-direction: column; gap: var(--s4); padding: var(--s5);
   border: 1px solid color-mix(in oklab, var(--danger) 55%, var(--rule)); border-radius: var(--radius-card); background: var(--well); }
-.danger-zone .banner { margin: 0; }
+.page .danger-zone .banner { margin: 0; }  /* the zone's gap spaces it; .page .banner would add more */
 .danger-section { margin-top: var(--s10); }
 .danger-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s3) var(--s6); }
 .danger-text { display: flex; flex-direction: column; gap: var(--s1); flex: 1 1 280px; min-width: 0; }
@@ -679,6 +678,7 @@ textarea.input { width: 100%; max-width: 720px; resize: vertical; line-height: 1
 .repo-prefix { color: var(--ink-muted); }
 .repo-url { display: block; white-space: normal; overflow-wrap: anywhere; font-weight: 400; }
 table.repos th[scope=row] { white-space: normal; }
+table.repos td .mono { white-space: nowrap; }  /* a commit hash stays whole; its subject wraps */
 
 
 /* ---------------------------------------------------------------- Shell: nav rail, phone menu */

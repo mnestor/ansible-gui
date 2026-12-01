@@ -1,4 +1,4 @@
-"""Git repositories ansible-gui keeps clones of: one inventory repo, any number of playbook repos."""
+"""Git repositories ansible-gui keeps clones of: any number of inventory and playbook repos."""
 
 from __future__ import annotations
 

@@ -211,7 +211,7 @@ class CredentialStore:
         return self._fernet
 
     def secret(self, cred: Credential) -> dict:
-        """The decrypted value. Only the executor calls this, right before a run."""
+        """The decrypted value: for a run, a pull, or comparing a credential with one being saved."""
         return json.loads(self._fernet.decrypt(cred._secret))
 
     # --- writes ------------------------------------------------------------------
