@@ -285,7 +285,9 @@ Runs never use the server user's `~/.ssh/config`, `known_hosts` or ssh-agent:
   vault passwords, become passwords, and environment secrets. A run gets an environment secret as `$NAME` and
   `$NAME_FILE` only if it is ticked for that run (under More options; a template or a schedule keeps its own
   list), so a playbook never sees a token meant for another. They are written to a 0700 temp dir for the run and
-  wiped after it. Values are never shown back in the UI.
+  wiped after it. Values are never shown back in the UI. An environment secret's value may have several lines
+  (a private key, a certificate): `$NAME_FILE` is then a file of those lines that ends with a line break, which
+  is how a playbook should read it (`privatekey_path: "{{ lookup('env', 'CA_KEY_FILE') }}"`).
 - A run's log leaves out the secrets the run was handed: its environment secrets, become and vault passwords,
   key and secret answers are written as `••••••` wherever Ansible prints one, as typed or inside a JSON result.
   That covers the run page, **Download log** and the email, which all read the same file. It is a net, not a

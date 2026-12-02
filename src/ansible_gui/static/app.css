@@ -604,7 +604,13 @@ select.input { appearance: auto; }
 textarea.input { width: 100%; max-width: 720px; resize: vertical; line-height: 1.45; font-family: var(--font-mono); }
 .secret-area { -webkit-text-security: disc; }
 .secret-area:focus { -webkit-text-security: none; }
+/* A value typed into a text area stays hidden while it is typed, as in a password field, until Show value. */
+.secret-kept:focus { -webkit-text-security: disc; }
+.secret-area.is-shown, .secret-area.is-shown:focus { -webkit-text-security: none; }
 .reveal { display: flex; gap: var(--s2); align-items: center; }
+.reveal-area { align-items: flex-start; max-width: 720px; }
+.reveal-area .input { flex: 1 1 auto; min-width: 0; }
+.reveal-area .btn { flex: none; }  /* or the box's full width folds its label in two */
 .input[aria-invalid="true"] { outline: 2px solid var(--danger); outline-offset: 0; }
 /* Danger zone: a red-bordered frame; each row says what deleting does, with its button on the right. */
 .danger-zone { max-width: 720px; display: flex; flex-direction: column; gap: var(--s4); padding: var(--s5);
