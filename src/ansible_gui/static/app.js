@@ -1,4 +1,4 @@
-// Small client behaviours: list search and tabs, variable and fact filters, busy buttons.
+// Small client behaviours: list search, variable and fact filters, busy buttons.
 // Re-run after every htmx swap, since hx-boost replaces the body.
 (function () {
   // setup() runs after every htmx swap (including the 1s run poll), so each
@@ -48,10 +48,10 @@
     const find = root.querySelector("[data-find]");
     const lists = root.querySelectorAll("[data-list]");
     const empty = root.querySelector("[data-empty]");
-    const toggles = root.querySelectorAll("[data-show]");
 
-    function visibleList() {
-      return [...lists].find((l) => !l.hidden);
+    // Every row still showing, across all the lists: with several inventories there is one list each.
+    function matches() {
+      return [...lists].filter((l) => !l.hidden).flatMap((l) => [...l.querySelectorAll("[data-name]:not([hidden])")]);
     }
 
     function filterSidebar() {
@@ -62,27 +62,17 @@
           li.hidden = term !== "" && !li.dataset.name.toLowerCase().includes(term);
         });
       });
-      const list = visibleList();
-      const any = list && [...list.querySelectorAll("[data-name]")].some((li) => !li.hidden);
       if (empty) {
-        empty.hidden = any || term === "";
+        empty.hidden = matches().length > 0 || term === "";
         empty.querySelector("[data-term]").textContent = find.value.trim();
       }
     }
 
-    toggles.forEach((btn) => {
-      if (!once(btn, "Toggle")) return;
-      btn.addEventListener("click", () => {
-        toggles.forEach((b) => b.setAttribute("aria-pressed", String(b === btn)));
-        lists.forEach((l) => (l.hidden = l.dataset.list !== btn.dataset.show));
-        filterSidebar();
-      });
-    });
     if (once(find, "Find")) {
       find.addEventListener("input", filterSidebar);
       find.addEventListener("keydown", (e) => {
         if (e.key !== "Enter") return;
-        const first = visibleList()?.querySelector("[data-name]:not([hidden]) a");
+        const first = matches()[0]?.querySelector("a");
         if (first) first.click();
       });
     }
@@ -142,18 +132,15 @@
           chip.setAttribute("aria-pressed", String(chip.getAttribute("aria-pressed") !== "true"));
         } else {  // All, or Clear filter: back to every source
           block.querySelectorAll("[data-source-chip]").forEach((c) => c.setAttribute("aria-pressed", "false"));
-          if (clear && varfilter) varfilter.value = "";
+          if (clear && varfilter) {
+            varfilter.value = "";
+            varfilter.focus();
+          }
         }
         filterVars();
       });
     });
     if (once(varfilter, "Filter")) varfilter.addEventListener("input", filterVars);
-    const varclear = root.querySelector("[data-varclear]");
-    if (once(varclear, "Clear")) varclear.addEventListener("click", () => {
-      varfilter.value = "";
-      filterVars();
-      varfilter.focus();
-    });
 
     // A list searched as you type (the playbooks). A row matches on data-search, which holds its folded notes
     // too; when the match isn't in what the row shows (data-head), the notes unfold so it is on screen, and

@@ -9,7 +9,7 @@ from pathlib import Path
 import yaml
 
 from .. import repofiles
-from ..inventory.cli import CliOptions, InventoryError, run_cli
+from ..inventory.cli import QUIET, CliOptions, InventoryError, run_cli
 
 
 class _AnyTagLoader(yaml.SafeLoader):
@@ -57,7 +57,7 @@ def _ansible_playbook(opts: CliOptions, playbook: str, args: list[str]) -> str:
 
 
 def _cli(opts: CliOptions, head: list[str], args: list[str]) -> str:
-    return run_cli(opts, head, args, {"ANSIBLE_NOCOLOR": "1", "ANSIBLE_DEPRECATION_WARNINGS": "0", **opts.env})
+    return run_cli(opts, head, args, {**QUIET, **opts.env})
 
 
 def list_hosts(opts: CliOptions, pattern: str) -> Preview:

@@ -1,4 +1,5 @@
-"""Runs playbooks one at a time through ansible-runner, in a background thread."""
+"""Runs playbooks one at a time, in a background thread: each run is prepared here and handed to the runner
+worker, which starts Ansible."""
 
 from __future__ import annotations
 
@@ -29,6 +30,7 @@ _COUNTERS = ("ok", "changed", "failed", "unreachable", "skipped")
 
 
 def git_commit(project_dir: Path) -> str | None:
+    """The commit a local checkout is at. The one git the app starts itself: see docs/runner-split.md."""
     try:
         out = subprocess.run(["git", "rev-parse", "--short=12", "HEAD"], cwd=project_dir,
                              capture_output=True, text=True, timeout=10)
@@ -167,6 +169,7 @@ class Executor:
         clear_leftovers(self.scratch, self.data_dir)
         self._queue: queue.Queue[int | None] = queue.Queue()
         self._cancel: set[int] = set()
+        self._start_lock = threading.Lock()  # a cancel and a run's start never interleave
         self._live: dict[int, dict[str, dict[str, int]]] = {}
         self._jobs: dict[int, Cancel] = {}  # each run on a worker, to cancel it
         self._stopping = threading.Event()
@@ -178,13 +181,14 @@ class Executor:
         self._queue.put(run_id)
 
     def cancel(self, run_id: int) -> None:
-        run = self.store.get(run_id)
-        if run and run.status == "queued":
-            self.store.update(run_id, status="canceled", finished_at=now(), error="Canceled before it started.")
-        else:
+        with self._start_lock:
+            run = self.store.get(run_id)
+            if run and run.status == "queued":
+                self.store.update(run_id, status="canceled", finished_at=now(), error="Canceled before it started.")
+                return
             self._cancel.add(run_id)
-            if job := self._jobs.get(run_id):
-                job.cancel()
+        if job := self._jobs.get(run_id):
+            job.cancel()
 
     def cancel_requested(self, run_id: int) -> bool:
         return run_id in self._cancel
@@ -245,11 +249,12 @@ class Executor:
                     self._queue.task_done()
 
     def _execute(self, run_id: int) -> None:
-        run = self.store.get(run_id)
-        if run is None or run.status != "queued":
-            return
+        with self._start_lock:
+            run = self.store.get(run_id)
+            if run is None or run.status != "queued":
+                return
+            self.store.update(run_id, status="running", started_at=now())
         log_file = RunLog(self.store.log_path(run_id))
-        self.store.update(run_id, status="running", started_at=now())
 
         def stop(message: str) -> None:
             log_file.write(f"[ansible-gui] {message}\n")
@@ -336,7 +341,7 @@ class Executor:
                             "saved. Enter it again and run again.")
             files["prompt-vars.yml"] = variables.vars_file_text(plain)
             cmdline += ["-e", f"@{SCRATCH}/prompt-vars.yml"]
-            secrets += [str(plain[k]) for k, v in run.prompt_vars.items() if isinstance(v, dict) and variables.SECRET in v]
+            secrets += [str(plain[k]) for k, v in run.prompt_vars.items() if variables.is_secret(v)]
         # From here on Ansible has them, and prints what its tasks do: see redact.py.
         log_file.redact = Redactor(secrets)
         user = prepared.user

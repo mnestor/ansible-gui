@@ -151,3 +151,15 @@ def test_values_from_a_whole_file_vault_are_never_exposed(tmp_path):
     assert "S3CRET" not in repr(inv.hosts)
     assert inv.hosts["web1"].mismatches == []
 
+
+
+def test_a_variable_named_encrypted_is_an_ordinary_variable(tmp_path):
+    """Encryption is a property of the file, not something a key in it can claim."""
+    project = tmp_path / "homelab"
+    shutil.copytree(FIXTURE, project)
+    with (project / "inventory" / "host_vars" / "web1.yml").open("a") as f:
+        f.write("__encrypted__: true\n")
+    web1 = service.load(CliOptions(project_dir=project, sources=["inventory/hosts.ini"])).hosts["web1"]
+    assert web1.var("http_port").value == 9090
+    assert web1.var("http_port").source.path == "inventory/host_vars/web1.yml"
+    assert web1.mismatches == []

@@ -98,7 +98,7 @@ def test_save_list_and_edit(app, c):
 def test_a_run_from_a_template_records_what_was_changed(app, c):
     make(c)
     t = app.state.templates.all()[0]
-    page = c.get(f"/runs/new", params={"template": t.id}).text
+    page = c.get("/runs/new", params={"template": t.id}).text
     assert "From template" in page and "Just the greeting" in page
     assert f'value="{account(c)}" selected' in page and 'value="hello"' in page and f'name="template" value="{t.id}"' in page
     assert "As template <strong>hello-only</strong> sets it" in page

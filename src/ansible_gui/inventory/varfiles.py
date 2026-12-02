@@ -81,7 +81,7 @@ def _dir_files(d: Path) -> list[Path]:
         if entry.is_dir():
             # A directory that is a link out of the repositories isn't listed: load() then says why.
             out.extend(_dir_files(entry) if repofiles.inside(entry) else [entry])
-        elif entry.suffix in EXTENSIONS[1:] or entry.suffix == "":
+        elif entry.suffix in EXTENSIONS:
             out.append(entry)
     return out
 

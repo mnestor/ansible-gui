@@ -44,14 +44,14 @@ def classify(run: Run) -> tuple[str, str]:
         return "failed", run.error.split(":")[0]
     if run.status == "failed" and not bad:
         return "failed", "Failed before any host reported a result"
-    if bad or run.status == "failed":
+    if bad:
         unreachable = [h for h in bad if results[h] == "unreachable"]
         parts = []
         if len(bad) - len(unreachable):
             parts.append(f"{len(bad) - len(unreachable)} failed")
         if unreachable:
             parts.append(f"{len(unreachable)} unreachable")
-        return "failed", f"{' and '.join(parts) or 'Failed'} of {len(results)} host{'s' if len(results) != 1 else ''}"
+        return "failed", f"{' and '.join(parts)} of {len(results)} host{'s' if len(results) != 1 else ''}"
     changed = sorted(h for h, r in results.items() if r == "changed")
     if run.check_mode and changed:
         return "drift", f"Dry run found changes on {len(changed)} of {len(results)} host{'s' if len(results) != 1 else ''}"

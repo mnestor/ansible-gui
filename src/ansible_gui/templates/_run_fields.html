@@ -115,7 +115,7 @@
   <details class="more" {% if form.verbosity or missing %}open{% endif %}>
     <summary>More options <span class="summary-note">· {{ "also " ~ others | join(", ") if others else ("vault password, environment secrets, verbosity" if env_secrets else "vault password, verbosity") }}</span></summary>
     <div class="more-body">
-      {{ other_credentials(form, cred_choices, kinds, settings) }}
+      {{ other_credentials(form, cred_choices, settings) }}
       {{ env_secret_field(form, env_secrets) }}
       <fieldset class="field">
         <legend class="label">Verbosity</legend>

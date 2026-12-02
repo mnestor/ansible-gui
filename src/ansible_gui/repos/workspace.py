@@ -1,6 +1,6 @@
 """Where the inventory and the playbooks come from: git clones, or ANSIBLE_GUI_PROJECT_DIR.
 
-One inventory repository, any number of playbook repositories. Without git repos the
+Any number of inventory and playbook repositories. Without git repos the
 directory in ANSIBLE_GUI_PROJECT_DIR serves as both, as before. A git repo of a role
 replaces the local directory for that role.
 """
@@ -36,11 +36,6 @@ class Playbook:
     @property
     def key(self) -> str:
         return f"{self.repo.id}:{self.path}"
-
-
-def split_key(key: str) -> tuple[int, str]:
-    rid, _, path = (key or "").partition(":")
-    return (int(rid), path) if rid.isdigit() and path else (-1, "")
 
 
 class Workspace:
@@ -81,9 +76,6 @@ class Workspace:
         paths = ",".join(s.inventory) if role == "inventory" else s.playbook_dir
         return Repo(id=0, name=s.project_dir.name or "local", role=role, url="", branch="", ssh_key_id=None,
                     paths=paths, edit_url=s.edit_url or "", path=s.project_dir, local=True)
-
-    def git_repos(self) -> list[Repo]:
-        return self.repos.all()
 
     def inventory_repos(self) -> list[Repo]:
         return self._view([r for r in self.repos.all() if r.role == "inventory"]) or [
@@ -129,8 +121,7 @@ class Workspace:
             return None
         playbook_dir = self.settings.playbook_dir if inv.local else "."
         return CliOptions(project_dir=inv.path, sources=inv.sources, playbook_dir=playbook_dir,
-                          vault_password_file=self.settings.vault_password_file, binary=self.settings.inventory_binary,
-                          worker=self.runner)
+                          vault_password_file=self.settings.vault_password_file, worker=self.runner)
 
     def run_opts(self, repo: Repo, inv: Repo | None) -> CliOptions:
         """Ansible starts in the repo's run directory, so its ansible.cfg applies; playbooks are passed

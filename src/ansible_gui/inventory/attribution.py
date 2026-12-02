@@ -197,14 +197,14 @@ def build(
             warnings.append(f"{rel(path)}: {vf.error}")
         return vf
 
-    def file_layers(subdir: str, entity: str, kind: str, scope: str, base: Path, **who) -> list[tuple[Layer, dict, dict]]:
+    def file_layers(subdir: str, entity: str, kind: str, scope: str, base: Path,
+                    **who) -> list[tuple[Layer, dict | None, dict]]:
+        """(layer, values, lines) for each vars file; values is None for an encrypted file, which can't be read."""
         out = []
         for path in varfiles.find(base, subdir, entity):
             vf = load(path)
-            if vf.encrypted:
-                out.append((Layer(kind, rel(path), scope=scope, **who), {}, {"__encrypted__": True}))
-                continue
-            out.append((Layer(kind, rel(path), scope=scope, **who), vf.values, vf.lines))
+            layer = Layer(kind, rel(path), scope=scope, **who)
+            out.append((layer, None, {}) if vf.encrypted else (layer, vf.values, vf.lines))
         return out
 
     def group_layers(g: str) -> list[tuple[str, list[tuple[Layer, dict, dict]]]]:
@@ -232,7 +232,7 @@ def build(
         encrypted: list[Layer] = []
         below: dict[str, int] = {}
         for layer, values, lines in ordered:
-            if lines.get("__encrypted__"):
+            if values is None:
                 encrypted.append(layer)
                 continue
             for k, v in values.items():

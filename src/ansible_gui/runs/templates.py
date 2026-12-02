@@ -69,14 +69,18 @@ class Template:
         return "Dry run" if self.check_mode else "Apply"
 
     def as_form(self) -> dict:
-        """The launcher's form, filled in from this template."""
-        return {"playbook": f"{self.repo_id}:{self.playbook}", "target": self.target,
-                "mode": "check" if self.check_mode else "apply", "diff": self.diff, "tags": self.tags,
-                "skip_tags": self.skip_tags, "verbosity": self.verbosity,
-                "inventory": "" if self.inventory_id is None else str(self.inventory_id),
-                "prompt_vars": dict(self.prompt_vars), "extra_vars": self.extra_vars,
-                **{k: str(self.credentials.get(k, "")) for k in PER_RUN},
-                "env_secret": [str(i) for i in self.credentials.get("env_secret", [])]}
+        return launcher_form(self)
+
+
+def launcher_form(saved) -> dict:
+    """The launcher's form, filled in from a template or a schedule."""
+    return {"playbook": f"{saved.repo_id}:{saved.playbook}", "target": saved.target,
+            "mode": "check" if saved.check_mode else "apply", "diff": saved.diff, "tags": saved.tags,
+            "skip_tags": saved.skip_tags, "verbosity": saved.verbosity,
+            "inventory": "" if saved.inventory_id is None else str(saved.inventory_id),
+            "prompt_vars": dict(saved.prompt_vars), "extra_vars": saved.extra_vars,
+            **{k: str(saved.credentials.get(k, "")) for k in PER_RUN},
+            "env_secret": [str(i) for i in saved.credentials.get("env_secret", [])]}
 
 
 def _tags(text: str) -> list[str]:

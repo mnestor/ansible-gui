@@ -33,6 +33,10 @@ SECRET = "__secret__"  # a stored secret answer: {"__secret__": "<fernet token>"
 FIELD = "var."  # form field prefix: var.<name>
 
 
+def is_secret(value) -> bool:
+    return isinstance(value, dict) and SECRET in value
+
+
 class _Loader(yaml.SafeLoader):
     """Reads playbooks and specs, ignoring tags like !vault and !unsafe."""
 
@@ -311,7 +315,7 @@ def read_answers(raw: dict[str, list[str]], prompts: list[Prompt]) -> dict:
 
 def answer_from_value(p: Prompt, value) -> str | list | dict:
     """A stored value as the launcher shows it (the reverse of _convert)."""
-    if isinstance(value, dict) and SECRET in value:
+    if is_secret(value):
         return value
     if p.kind == "multichoice":
         return [str(v) for v in value] if isinstance(value, list) else []
@@ -339,11 +343,11 @@ def values(answers: dict, prompts: list[Prompt], fernet: Fernet, kept: dict | No
             raw = answers.get(p.name, "")
             if raw is None:
                 continue
-            if isinstance(raw, dict) and SECRET in raw:
+            if is_secret(raw):
                 out[p.name] = raw
             elif raw:
                 out[p.name] = {SECRET: fernet.encrypt(str(raw).encode()).decode()}
-            elif isinstance(kept.get(p.name), dict) and SECRET in kept[p.name]:
+            elif is_secret(kept.get(p.name)):
                 out[p.name] = kept[p.name]
             continue
         if p.name not in answers or answers[p.name] in ("", []):
@@ -373,7 +377,7 @@ def changes(now: dict, was: dict, prompts: list[Prompt]) -> list[dict]:
 
 def shown(stored: dict) -> list[tuple[str, str]]:
     """(name, value) for a run page: secrets masked."""
-    return [(k, "•••••• (secret)" if isinstance(v, dict) and SECRET in v else show_value(v)) for k, v in stored.items()]
+    return [(k, "•••••• (secret)" if is_secret(v) else show_value(v)) for k, v in stored.items()]
 
 
 # --- free-form YAML ---------------------------------------------------------------------------------------------
@@ -427,7 +431,7 @@ def unseal(stored: dict, fernet: Fernet) -> dict:
     """The values with secrets decrypted. Raises ValueError naming a secret that can't be decrypted."""
     out = {}
     for k, v in stored.items():
-        if isinstance(v, dict) and SECRET in v:
+        if is_secret(v):
             try:
                 out[k] = fernet.decrypt(v[SECRET].encode()).decode()
             except (InvalidToken, TypeError, AttributeError):

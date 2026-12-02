@@ -67,8 +67,11 @@ def run_cli(opts: CliOptions, head: list[str], args: list[str], env: dict[str, s
     return proc.stdout
 
 
+QUIET = {"ANSIBLE_NOCOLOR": "1", "ANSIBLE_DEPRECATION_WARNINGS": "0"}
+
+
 def _run(opts: CliOptions, extra: list[str], env_extra: dict[str, str]) -> dict:
-    env = {"ANSIBLE_NOCOLOR": "1", "ANSIBLE_DEPRECATION_WARNINGS": "0", **opts.env, **env_extra}
+    env = {**QUIET, **opts.env, **env_extra}
     try:
         out = run_cli(opts, [opts.binary], ["--playbook-dir", opts.playbook_dir, "--list", *extra], env)
     except InventoryError as e:
