@@ -89,9 +89,14 @@ def secret_value(typed: str) -> str:
 
     One line (a token) is kept as typed, without the line break pressed after it. Several lines (a key, a
     certificate) are kept as a file holds them: LF between them however the browser sent them, no empty lines
-    before or after, and one line break at the end, so that $NAME_FILE is a file openssl and ssh read."""
-    text = typed.replace("\r\n", "\n").replace("\r", "\n").strip("\n")
-    return text + "\n" if "\n" in text else text
+    before or after (a line of only spaces is empty), and one line break at the end, so that $NAME_FILE is a file
+    openssl and ssh read."""
+    lines = typed.replace("\r\n", "\n").replace("\r", "\n").split("\n")
+    while lines and not lines[0].strip():
+        lines.pop(0)
+    while lines and not lines[-1].strip():
+        lines.pop()
+    return "\n".join(lines) + "\n" if len(lines) > 1 else "".join(lines)
 
 
 def env_secret_ids(form: dict) -> list[int]:

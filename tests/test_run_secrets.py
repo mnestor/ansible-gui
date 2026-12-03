@@ -268,6 +268,10 @@ def test_a_secret_of_several_lines_keeps_them_and_ends_with_one_line_break(app, 
     assert stored(app, "CA_KEY") == PEM
     c.post("/credentials", data={"kind": "env_secret", "name": "no end", "env": "CA_KEY2", "value": "\n".join(PEM_LINES)})
     assert stored(app, "CA_KEY2") == PEM
+    # A line of spaces around the key, as an editor's copy can leave, is an empty line too.
+    spaced = "  \r\n" + "\r\n".join(PEM_LINES) + "\r\n   \r\n"
+    c.post("/credentials", data={"kind": "env_secret", "name": "spaced", "env": "CA_KEY3", "value": spaced})
+    assert stored(app, "CA_KEY3") == PEM
 
 
 def test_a_value_of_one_line_is_kept_as_typed(app, c):
@@ -315,11 +319,13 @@ def test_a_run_gets_the_lines_as_a_file_and_its_log_hides_them(app, c, project):
         "    - ansible.builtin.debug:\n"
         "        msg: \"lines={{ lookup('file', lookup('env', 'CA_KEY_FILE')).splitlines() | length }}"
         " ends={{ lookup('file', lookup('env', 'CA_KEY_FILE'), rstrip=False)[-1:] == '\\n' }}"
-        " env={{ lookup('env', 'CA_KEY').splitlines() | length }}\"\n")
+        " env={{ lookup('env', 'CA_KEY').splitlines() | length }}"
+        " envends={{ lookup('env', 'CA_KEY')[-1:] == '\\n' }}\"\n")
     c.post("/credentials", data={"kind": "env_secret", "name": "ca key", "env": "CA_KEY", "value": "\r\n".join(PEM_LINES)})
     cred = app.state.creds.by_kind("env_secret")[0]
     run = start(app, c, "pem.yml", env_secret=[str(cred.id)])
     log = app.state.store.log_path(run.id).read_text()
     assert run.status == "successful", log
-    assert "lines=4 ends=True env=4" in log
+    # The file ends with a line break, as a file does; the variable does not, as a one-line token does not.
+    assert "lines=4 ends=True env=4 envends=False" in log
     assert PEM_LINES[1] not in log and PEM_LINES[2] not in log and MASK in log
