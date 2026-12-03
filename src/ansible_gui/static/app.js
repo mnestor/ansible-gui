@@ -448,13 +448,16 @@
       });
     });
 
-    // Show/hide a password field.
+    // Show/hide a password field. A text area has no password type: its dots are CSS (secret-kept), and a
+    // class takes them off.
     root.querySelectorAll("[data-reveal]").forEach((btn) => {
       if (!once(btn, "Reveal")) return;
       btn.addEventListener("click", () => {
         const input = document.getElementById(btn.dataset.reveal);
-        const show = input.type === "password";
-        input.type = show ? "text" : "password";
+        const area = input.tagName === "TEXTAREA";
+        const show = area ? !input.classList.contains("is-shown") : input.type === "password";
+        if (area) input.classList.toggle("is-shown", show);
+        else input.type = show ? "text" : "password";
         btn.setAttribute("aria-pressed", String(show));
       });
     });
