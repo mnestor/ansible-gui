@@ -243,3 +243,89 @@ def test_a_secret_the_playbook_prints_is_masked_in_the_log_the_page_and_the_down
     assert TOKEN not in c.get(f"/runs/{run.id}").text and TOKEN not in c.get(f"/runs/{run.id}/log.txt").text
     data = app.state.store.data_dir
     assert [str(f) for f in data.rglob("*") if f.is_file() and TOKEN.encode() in f.read_bytes()] == []
+
+
+# --- a secret of several lines: a key, a certificate ---------------------------------------------------------------
+
+# What a private key looks like: a header, lines of base64, a footer. Not a real key.
+PEM_LINES = ["-----BEGIN EC PRIVATE KEY-----", "MHcCAQEEIFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFake",
+             "oAoGCCqGSM49AwEHoUQDQgAEfakefakefakefakefakefakefakefake", "-----END EC PRIVATE KEY-----"]
+PEM = "\n".join(PEM_LINES) + "\n"
+
+
+def stored(app, env: str) -> str:
+    cred = next(s for s in app.state.creds.by_kind("env_secret") if s.meta["env"] == env)
+    return app.state.creds.secret(cred)["value"]
+
+
+def test_a_secret_of_several_lines_keeps_them_and_ends_with_one_line_break(app, c):
+    """A browser sends a text area's lines apart with CR LF, and a paste may or may not end in a line break. What is
+    kept is the lines as a file holds them: LF between them, one at the end, no empty lines around them."""
+    pasted = "\r\n" + "\r\n".join(PEM_LINES) + "\r\n\r\n"
+    r = c.post("/credentials", data={"kind": "env_secret", "name": "ca key", "env": "CA_KEY", "value": pasted},
+               follow_redirects=False)
+    assert r.status_code == 303, r.text
+    assert stored(app, "CA_KEY") == PEM
+    c.post("/credentials", data={"kind": "env_secret", "name": "no end", "env": "CA_KEY2", "value": "\n".join(PEM_LINES)})
+    assert stored(app, "CA_KEY2") == PEM
+    # A line of spaces around the key, as an editor's copy can leave, is an empty line too.
+    spaced = "  \r\n" + "\r\n".join(PEM_LINES) + "\r\n   \r\n"
+    c.post("/credentials", data={"kind": "env_secret", "name": "spaced", "env": "CA_KEY3", "value": spaced})
+    assert stored(app, "CA_KEY3") == PEM
+
+
+def test_a_value_of_one_line_is_kept_as_typed(app, c):
+    """A token has no line break: the Enter pressed after it in the text area is not part of it. Its spaces are,
+    as they were when the box was a password field."""
+    c.post("/credentials", data={"kind": "env_secret", "name": "tok", "env": "TEST_TOKEN", "value": TOKEN + "\r\n"})
+    c.post("/credentials", data={"kind": "env_secret", "name": "spaced", "env": "SPACED", "value": " a b \n"})
+    assert stored(app, "TEST_TOKEN") == TOKEN
+    assert stored(app, "SPACED") == " a b "
+    # Only line breaks is nothing: asked for again, not saved as an empty secret.
+    r = c.post("/credentials", data={"kind": "env_secret", "name": "empty", "env": "EMPTY", "value": "\r\n\r\n"})
+    assert r.status_code == 400 and "Enter the value." in r.text
+
+
+def test_the_value_box_takes_several_lines_and_stays_hidden_until_shown(app, c):
+    page = c.get("/credentials/new?kind=env_secret").text
+    box = page.split('id="value"')[1].split("</textarea>")[0]
+    assert '<textarea id="value"' in page
+    assert 'name="value"' in box and "secret-area" in box and "secret-kept" in box and "required" in box
+    assert 'spellcheck="false"' in box and 'autocomplete="off"' in box
+    assert 'type="password" name="value"' not in page
+    assert 'data-reveal="value"' in page and ">Show value</button>" in page
+    assert "several lines" in page  # the help says a key or a certificate fits
+    # An edit never shows the value, and an empty box keeps it.
+    c.post("/credentials", data={"kind": "env_secret", "name": "ca key", "env": "CA_KEY", "value": PEM})
+    cred = app.state.creds.by_kind("env_secret")[0]
+    edit = c.get(f"/credentials/{cred.id}").text
+    assert PEM_LINES[1] not in edit and "leave empty to keep the current one" in edit
+    assert "required" not in edit.split('id="value"')[1].split("</textarea>")[0]
+    c.post(f"/credentials/{cred.id}", data={"kind": "env_secret", "name": "ca key", "env": "CA_KEY", "value": ""})
+    assert stored(app, "CA_KEY") == PEM
+    # The box hides what is in it while it is typed, as the password field did; Show value turns that off.
+    static = Path(__file__).parent.parent / "src" / "ansible_gui" / "static"
+    css, js = (static / "app.css").read_text(), (static / "app.js").read_text()
+    assert ".secret-kept:focus" in css and ".secret-area.is-shown" in css
+    assert 'tagName === "TEXTAREA"' in js and "is-shown" in js
+
+
+@needs_ansible
+def test_a_run_gets_the_lines_as_a_file_and_its_log_hides_them(app, c, project):
+    (project / "pem.yml").write_text(
+        "- hosts: lab\n  gather_facts: false\n  tasks:\n"
+        "    - ansible.builtin.debug:\n"
+        "        msg: \"file={{ lookup('file', lookup('env', 'CA_KEY_FILE'), rstrip=False) | to_json }}\"\n"
+        "    - ansible.builtin.debug:\n"
+        "        msg: \"lines={{ lookup('file', lookup('env', 'CA_KEY_FILE')).splitlines() | length }}"
+        " ends={{ lookup('file', lookup('env', 'CA_KEY_FILE'), rstrip=False)[-1:] == '\\n' }}"
+        " env={{ lookup('env', 'CA_KEY').splitlines() | length }}"
+        " envends={{ lookup('env', 'CA_KEY')[-1:] == '\\n' }}\"\n")
+    c.post("/credentials", data={"kind": "env_secret", "name": "ca key", "env": "CA_KEY", "value": "\r\n".join(PEM_LINES)})
+    cred = app.state.creds.by_kind("env_secret")[0]
+    run = start(app, c, "pem.yml", env_secret=[str(cred.id)])
+    log = app.state.store.log_path(run.id).read_text()
+    assert run.status == "successful", log
+    # The file ends with a line break, as a file does; the variable does not, as a one-line token does not.
+    assert "lines=4 ends=True env=4 envends=False" in log
+    assert PEM_LINES[1] not in log and PEM_LINES[2] not in log and MASK in log

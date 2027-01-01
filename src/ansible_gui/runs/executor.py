@@ -574,7 +574,7 @@ class Executor:
                 raise CredentialMissing(f"The environment secret “{cred.name}” can’t be decrypted: the secret key "
                                         "changed since it was saved. Enter its value again on the Credentials page.")
             name, value = cred.meta["env"], self.creds.secret(cred)["value"]
-            p.env[name] = value
+            p.env[name] = value.rstrip("\n")  # the file keeps its last line break; a variable, like a token, has none
             p.files[f"env-{name}"] = value
             p.env[f"{name}_FILE"] = f"{SCRATCH}/env-{name}"
             p.secrets.append(value)

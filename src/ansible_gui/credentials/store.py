@@ -84,6 +84,21 @@ def with_earlier_env_secrets(stored: str, ids: list[int]) -> str | None:
     return json.dumps({**picked, "env_secret": sorted(ids)})
 
 
+def secret_value(typed: str) -> str:
+    """An environment secret's value as it is kept, from what the text area sent.
+
+    One line (a token) is kept as typed, without the line break pressed after it. Several lines (a key, a
+    certificate) are kept as a file holds them: LF between them however the browser sent them, no empty lines
+    before or after (a line of only spaces is empty), and one line break at the end, so that $NAME_FILE is a file
+    openssl and ssh read."""
+    lines = typed.replace("\r\n", "\n").replace("\r", "\n").split("\n")
+    while lines and not lines[0].strip():
+        lines.pop(0)
+    while lines and not lines[-1].strip():
+        lines.pop()
+    return "\n".join(lines) + "\n" if len(lines) > 1 else "".join(lines)
+
+
 def env_secret_ids(form: dict) -> list[int]:
     """The environment secrets a form ticked, as a template or schedule stores them."""
     return sorted({int(v) for v in form.get("env_secret") or [] if str(v).isdigit()})
@@ -278,7 +293,7 @@ class CredentialStore:
             elif env in RESERVED_ENV or env.startswith(("ANSIBLE_", "RUNNER_")):
                 errors["env"] = f"{env} is used by ansible-gui or Ansible itself. Pick another name."
             meta["env"] = env
-            value = values.get("value", "")
+            value = secret_value(values.get("value", ""))
             if value:
                 secret["value"] = value
             elif old.get("value"):
